@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars and adjust as needed. These values apply to every workspace;
+# per-stage differences go in the `stages` map (keyed by workspace name).
+aws_region    = "us-east-1"
+project_name  = "aurora-pg"
+database_name = "app"
+
+# The cluster's own VPC may always connect. Add peered VPCs / VPN ranges here (never 0.0.0.0/0).
+# allowed_cidr_blocks = ["10.99.0.0/16"]
+
+# Security groups in the cluster's VPC that may connect, e.g. your Lambda functions or a bastion.
+# allowed_security_group_ids = ["sg-0123456789abcdef0"]
