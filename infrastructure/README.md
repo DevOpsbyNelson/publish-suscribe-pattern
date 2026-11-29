@@ -31,7 +31,7 @@ infrastructure/
 | Perf. Insights / EM    | off                | on / 60s           | on / 60s                     |
 | Changes applied        | immediately        | immediately        | maintenance window           |
 
-Edit the `stages` map in [infrastructure/variables.tf](infrastructure/variables.tf) to change these.
+Edit the `stages` map in [variables.tf](variables.tf) to change these.
 
 Every cluster has: storage + secret encryption with its own KMS key, a master password generated
 and rotated by RDS in Secrets Manager (never in Terraform state), IAM database auth, TLS required
@@ -39,6 +39,8 @@ and rotated by RDS in Secrets Manager (never in Terraform state), IAM database a
 and PostgreSQL logs in CloudWatch with a set retention.
 
 ## Tests (no AWS needed)
+
+Run from the repository root:
 
 ```bash
 cd infrastructure && terraform init -backend=false && terraform test     # stage wiring
@@ -112,7 +114,7 @@ aws rds describe-db-engine-versions --engine aurora-postgresql \
 
 A major upgrade (e.g. 17 → 18) also changes the parameter group family; the module creates the new
 group before deleting the old one. `allow_major_version_upgrade` is off, so turn it on in
-[modules/aurora/main.tf](infrastructure/modules/aurora/main.tf) for that apply.
+[modules/aurora/main.tf](modules/aurora/main.tf) for that apply.
 
 ## Tearing down
 
