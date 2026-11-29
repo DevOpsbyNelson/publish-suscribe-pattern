@@ -5,10 +5,10 @@ deployed with [AWS SAM](https://docs.aws.amazon.com/serverless-application-model
 (CloudFormation under the hood).
 
 ```
-template.yaml            HTTP API + Lambda (HelloFunction, named hello-<stage>) + log group
+template.yaml            HTTP API + Lambda (PaymentsFunction, named payments-<stage>) + log group
 samconfig.toml           deploy settings (default = development, --config-env production)
 src/payments/app.py      handler for POST /payments
-events/                  sample API Gateway events for local invokes
+events/post_payment.json sample API Gateway event for local invokes
 tests/test_app.py        unit tests (no AWS needed)
 ```
 
@@ -38,6 +38,7 @@ uv tool install aws-sam-cli    # or: pipx install aws-sam-cli
 python3 -m unittest discover -s tests -v
 sam validate --lint
 sam build
+sam local invoke PaymentsFunction -e events/post_payment.json   # needs Docker
 sam local start-api                 # needs Docker; serves http://127.0.0.1:3000
 curl -X POST -H 'Content-Type: application/json' -d '{"amount": 100, "currency": "USD"}' \
   http://127.0.0.1:3000/payments
@@ -54,7 +55,7 @@ sam deploy                              # development
 sam deploy --config-env production      # production
 ```
 
-The endpoint is the `ApiUrl` output plus `/payments`:
+The `PaymentsEndpoint` output is the URL:
 
 ```bash
 curl -X POST -H 'Content-Type: application/json' -d '{"amount": 100, "currency": "USD"}' \
@@ -64,5 +65,5 @@ curl -X POST -H 'Content-Type: application/json' -d '{"amount": 100, "currency":
 ## Remove
 
 ```bash
-sam delete --stack-name hello-lambda-development
+sam delete --stack-name payments-lambda-development
 ```

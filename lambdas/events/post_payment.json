@@ -1,0 +1,13 @@
+{
+  "version": "2.0",
+  "routeKey": "POST /payments",
+  "rawPath": "/development/payments",
+  "rawQueryString": "",
+  "headers": { "content-type": "application/json" },
+  "requestContext": {
+    "http": { "method": "POST", "path": "/development/payments" },
+    "stage": "development"
+  },
+  "body": "{\"amount\": 100, \"currency\": \"USD\"}",
+  "isBase64Encoded": false
+}

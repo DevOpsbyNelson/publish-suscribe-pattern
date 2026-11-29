@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Python Lambda triggered by an Amazon API Gateway HTTP API.
+Description: Python payments Lambda triggered by an Amazon API Gateway HTTP API.
 
 Parameters:
   Stage:
@@ -26,14 +26,14 @@ Resources:
     Properties:
       StageName: !Ref Stage
 
-  HelloFunction:
+  PaymentsFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: !Sub hello-${Stage}
+      FunctionName: !Sub payments-${Stage}
       CodeUri: src/payments/
       Handler: app.lambda_handler
       LoggingConfig:
-        LogGroup: !Ref HelloLogGroup
+        LogGroup: !Ref PaymentsLogGroup
       Events:
         PostPayments:
           Type: HttpApi
@@ -42,18 +42,18 @@ Resources:
             Path: /payments
             Method: POST
 
-  HelloLogGroup:
+  PaymentsLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
-      LogGroupName: !Sub /aws/lambda/hello-${Stage}
+      LogGroupName: !Sub /aws/lambda/payments-${Stage}
       RetentionInDays: 14
 
 Outputs:
   ApiUrl:
     Description: Base URL of the HTTP API.
     Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}
-  HelloEndpoint:
-    Description: GET or POST this URL.
-    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}/hello
-  HelloFunctionArn:
-    Value: !GetAtt HelloFunction.Arn
+  PaymentsEndpoint:
+    Description: POST payments to this URL.
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}/payments
+  PaymentsFunctionArn:
+    Value: !GetAtt PaymentsFunction.Arn

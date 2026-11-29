@@ -1,1 +1,1 @@
-# Runtime dependencies for the hello function (none yet; boto3 is already in the Lambda runtime).
+# Runtime dependencies for the payments function (none yet; boto3 is already in the Lambda runtime).
