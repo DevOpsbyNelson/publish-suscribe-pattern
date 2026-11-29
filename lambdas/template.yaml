@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Python Lambda triggered by an Amazon API Gateway HTTP API.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: development
+    AllowedValues: [development, staging, production]
+    Description: Deployment stage; used in resource names and as the API stage.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64] # matches the dev machine so `sam local` runs without QEMU emulation
+    MemorySize: 128
+    Timeout: 10
+    Environment:
+      Variables:
+        LOG_LEVEL: INFO
+        STAGE: !Ref Stage
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Stage
+
+  HelloFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub hello-${Stage}
+      CodeUri: src/payments/
+      Handler: app.lambda_handler
+      LoggingConfig:
+        LogGroup: !Ref HelloLogGroup
+      Events:
+        PostPayments:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /payments
+            Method: POST
+
+  HelloLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/hello-${Stage}
+      RetentionInDays: 14
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the HTTP API.
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}
+  HelloEndpoint:
+    Description: GET or POST this URL.
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}/hello
+  HelloFunctionArn:
+    Value: !GetAtt HelloFunction.Arn

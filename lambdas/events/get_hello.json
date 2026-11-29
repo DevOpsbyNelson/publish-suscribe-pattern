@@ -1,0 +1,13 @@
+{
+  "version": "2.0",
+  "routeKey": "GET /hello",
+  "rawPath": "/development/hello",
+  "rawQueryString": "name=Nelson",
+  "queryStringParameters": { "name": "Nelson" },
+  "headers": { "content-type": "application/json" },
+  "requestContext": {
+    "http": { "method": "GET", "path": "/development/hello" },
+    "stage": "development"
+  },
+  "isBase64Encoded": false
+}
