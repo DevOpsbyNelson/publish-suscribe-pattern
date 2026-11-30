@@ -1,6 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Python payments Lambda triggered by an Amazon API Gateway HTTP API.
+Description: >-
+  Payments publish/subscribe: POST /payments (API Gateway HTTP API + Lambda) publishes
+  PaymentReceived events to an EventBridge bus; a rule delivers them to a processor Lambda.
 
 Parameters:
   Stage:
@@ -19,8 +21,15 @@ Globals:
       Variables:
         LOG_LEVEL: INFO
         STAGE: !Ref Stage
+        EVENT_BUS_NAME: !Ref PaymentsEventBus
+        EVENTS_ENDPOINT_URL: "" # empty = real EventBridge; env.local.json sets it for sam local
 
 Resources:
+  PaymentsEventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: !Sub payments-${Stage}
+
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -34,6 +43,9 @@ Resources:
       Handler: app.lambda_handler
       LoggingConfig:
         LogGroup: !Ref PaymentsLogGroup
+      Policies:
+        - EventBridgePutEventsPolicy:
+            EventBusName: !Ref PaymentsEventBus
       Events:
         PostPayments:
           Type: HttpApi
@@ -48,6 +60,35 @@ Resources:
       LogGroupName: !Sub /aws/lambda/payments-${Stage}
       RetentionInDays: 14
 
+  # Subscriber: an EventBridge rule on the bus delivers PaymentReceived events to this function.
+  PaymentsProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub payments-processor-${Stage}
+      CodeUri: src/payments_processor/
+      Handler: app.lambda_handler
+      LoggingConfig:
+        LogGroup: !Ref PaymentsProcessorLogGroup
+      Events:
+        PaymentReceived:
+          Type: EventBridgeRule
+          Properties:
+            EventBusName: !Ref PaymentsEventBus
+            Pattern:
+              source: [payments.api]
+              detail-type: [PaymentReceived]
+            RetryPolicy:
+              MaximumRetryAttempts: 5
+              MaximumEventAgeInSeconds: 3600
+            DeadLetterConfig:
+              Type: SQS # SAM creates the queue; events that still fail after retries land here
+
+  PaymentsProcessorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/payments-processor-${Stage}
+      RetentionInDays: 14
+
 Outputs:
   ApiUrl:
     Description: Base URL of the HTTP API.
@@ -57,3 +98,10 @@ Outputs:
     Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}/payments
   PaymentsFunctionArn:
     Value: !GetAtt PaymentsFunction.Arn
+  PaymentsEventBusName:
+    Description: EventBridge bus the payments API publishes to.
+    Value: !Ref PaymentsEventBus
+  PaymentsEventBusArn:
+    Value: !GetAtt PaymentsEventBus.Arn
+  PaymentsProcessorFunctionArn:
+    Value: !GetAtt PaymentsProcessorFunction.Arn
